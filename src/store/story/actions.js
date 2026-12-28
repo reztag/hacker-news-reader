@@ -1,4 +1,4 @@
-import hackerNewsApi, { FEED_TYPES } from 'services/hackerNewsApi';
+import hackerNewsApi from 'services/hackerNewsApi';
 import { buildRequestCreator } from 'store/utils';
 import { hasMoreStoriesSelector } from './selectors';
 
@@ -13,30 +13,26 @@ let latestFeedRequestId = 0;
 
 const actions = {
   fetchStoryIds: buildRequestCreator(actionTypes.FETCH_STORY_IDS, async ({ request, payload = {}, dispatch, getState }) => {
-    const currentState = getState().story;
-    const requestedFeed = payload.feed || currentState.feed || FEED_TYPES.top;
-    const isFeedSwitch = requestedFeed !== currentState.feed;
-
-    if (currentState.isFetching && !isFeedSwitch) {
+    if (getState().story.isFetching) {
       return;
     }
 
     const requestId = ++latestFeedRequestId;
-    dispatch(request.request({ ...payload, feed: requestedFeed }));
+    dispatch(request.request(payload));
 
     try {
-      const storyIds = await hackerNewsApi.getStoryIdsByFeed(requestedFeed);
+      const storyIds = await hackerNewsApi.getTopStoryIds();
       const stories = await loadStoryPage(storyIds, 0);
       if (requestId !== latestFeedRequestId) {
         return storyIds;
       }
-      dispatch(request.success({ storyIds, stories, fetchedAt: Date.now(), feed: requestedFeed }));
+      dispatch(request.success({ storyIds, stories, fetchedAt: Date.now() }));
       return storyIds;
     } catch (error) {
       if (requestId !== latestFeedRequestId) {
         return undefined;
       }
-      return dispatch(request.failure({ message: error.message || 'Failed to load stories.' }));
+      return dispatch(request.failure({ message: error.message || 'Failed to load top stories.' }));
     }
   }),
   fetchStories: buildRequestCreator(actionTypes.FETCH_STORIES, async ({ request, dispatch, getState }) => {

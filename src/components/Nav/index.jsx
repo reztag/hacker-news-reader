@@ -6,8 +6,6 @@ import { FEED_CACHE_TTL_MS } from 'store/middleware/localStorageMiddleware/feedC
 import Nav from './Nav.jsx';
 
 const ConnectedNav = ({
-  feed,
-  onSelectFeed,
   filterQuery,
   onFilterChange,
   isSearchOpen,
@@ -50,8 +48,6 @@ const ConnectedNav = ({
     <Nav
       layout={layout}
       theme={theme}
-      feed={feed}
-      onSelectFeed={onSelectFeed}
       filterQuery={filterQuery}
       onFilterChange={onFilterChange}
       isSearchOpen={isSearchOpen}
@@ -61,7 +57,7 @@ const ConnectedNav = ({
       showStaleStatus={showStaleStatus}
       isOffline={isOffline}
       isRefreshing={isRefreshing}
-      onRefresh={() => dispatch(storyActions.fetchStoryIds({ feed, force: true }))}
+      onRefresh={() => dispatch(storyActions.fetchStoryIds({ force: true }))}
       setTheme={nextTheme => dispatch(actions.setTheme({ theme: nextTheme }))}
       setLayout={nextLayout => dispatch(actions.setLayout({ layout: nextLayout }))}
     />

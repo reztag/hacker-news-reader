@@ -241,29 +241,6 @@ describe('App', () => {
     );
   });
 
-  it('switches Hacker News feeds when changing the feed dropdown', async () => {
-    vi.spyOn(global, 'fetch').mockImplementation(url => {
-      if (url.endsWith('/topstories.json')) {
-        return Promise.resolve(createFetchResponse([1]));
-      }
-      if (url.endsWith('/newstories.json')) {
-        return Promise.resolve(createFetchResponse([99]));
-      }
-      const id = Number(url.match(/item\/(\d+)\.json/)?.[1]);
-      return Promise.resolve(createFetchResponse(buildStory(id)));
-    });
-
-    renderApp();
-    expect(await screen.findByText('Story 1')).toBeInTheDocument();
-
-    fireEvent.change(screen.getByRole('combobox', { name: 'Select Hacker News feed' }), {
-      target: { value: 'new' },
-    });
-
-    expect(await screen.findByText('Story 99')).toBeInTheDocument();
-    expect(screen.queryByText('Story 1')).not.toBeInTheDocument();
-  });
-
   it('filters loaded stories by title via the navbar search and supports keyboard shortcuts & About dialog', async () => {
     vi.spyOn(global, 'fetch').mockImplementation(url => {
       if (url.endsWith('/topstories.json')) {

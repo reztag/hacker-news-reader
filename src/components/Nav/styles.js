@@ -174,49 +174,6 @@ export const StatusText = styled.span`
   font-size: 15px;
 `;
 
-export const FeedSelectWrapper = styled.div`
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-`;
-
-export const FeedSelect = styled.select`
-  appearance: none;
-  -webkit-appearance: none;
-  min-height: 36px;
-  padding: 0 32px 0 14px;
-  border-radius: 999px;
-  border: 1px solid ${({ theme }) => theme.border};
-  background: ${({ theme }) => theme.background};
-  color: ${({ theme }) => theme.text};
-  font: inherit;
-  font-size: 14px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: background-color 120ms ease, border-color 120ms ease;
-
-  &:hover,
-  &:focus {
-    outline: none;
-    border-color: ${({ theme }) => theme.textSecondary};
-  }
-`;
-
-export const FeedSelectChevron = styled.span`
-  position: absolute;
-  right: 10px;
-  display: inline-flex;
-  width: 14px;
-  height: 14px;
-  pointer-events: none;
-  color: ${({ theme }) => theme.textSecondary};
-
-  svg {
-    width: 14px;
-    height: 14px;
-  }
-`;
-
 export const SearchPill = styled.div`
   position: relative;
   display: inline-flex;

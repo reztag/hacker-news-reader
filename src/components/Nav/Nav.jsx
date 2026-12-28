@@ -16,9 +16,6 @@ import {
   ControlLabel,
   StatusPill,
   StatusText,
-  FeedSelectWrapper,
-  FeedSelect,
-  FeedSelectChevron,
   SearchPill,
   SearchInput,
   SearchClearButton,
@@ -110,32 +107,9 @@ const SearchIcon = () => (
   </svg>
 );
 
-const ChevronDownIcon = () => (
-  <svg viewBox="0 0 24 24" aria-hidden="true">
-    <path
-      d="m6 9 6 6 6-6"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-  </svg>
-);
-
-const FEED_OPTIONS = [
-  { id: 'top', label: 'Top' },
-  { id: 'new', label: 'New' },
-  { id: 'best', label: 'Best' },
-  { id: 'ask', label: 'Ask' },
-  { id: 'show', label: 'Show' },
-];
-
 const Nav = ({
   layout,
   theme,
-  feed = 'top',
-  onSelectFeed,
   filterQuery = '',
   onFilterChange,
   isSearchOpen = false,
@@ -203,24 +177,6 @@ const Nav = ({
         <Content>
           <NavSection>
             <Brand>{'// Hacker News Reader'}</Brand>
-            {onSelectFeed ? (
-              <FeedSelectWrapper>
-                <FeedSelect
-                  aria-label="Select Hacker News feed"
-                  value={feed}
-                  onChange={event => onSelectFeed(event.target.value)}
-                >
-                  {FEED_OPTIONS.map(option => (
-                    <option key={option.id} value={option.id}>
-                      {option.label}
-                    </option>
-                  ))}
-                </FeedSelect>
-                <FeedSelectChevron aria-hidden="true">
-                  <ChevronDownIcon />
-                </FeedSelectChevron>
-              </FeedSelectWrapper>
-            ) : null}
           </NavSection>
           <CenterSection>
             {isSearchOpen || filterQuery ? (
@@ -345,8 +301,6 @@ const Nav = ({
 Nav.propTypes = {
   layout: PropTypes.string.isRequired,
   theme: PropTypes.string.isRequired,
-  feed: PropTypes.string,
-  onSelectFeed: PropTypes.func,
   filterQuery: PropTypes.string,
   onFilterChange: PropTypes.func,
   isSearchOpen: PropTypes.bool,
