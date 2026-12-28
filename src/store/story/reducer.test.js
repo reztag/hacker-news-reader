@@ -10,9 +10,9 @@ describe('story reducer', () => {
   it('stores the first page on the initial fetch', () => {
     const fetchedAt = Date.now();
     const state = reducer(undefined, {
-      type: `${actionTypes.FETCH_STORIES}_SUCCESS`,
+      type: `${actionTypes.FETCH_STORY_IDS}_SUCCESS`,
       payload: {
-        page: 0,
+        storyIds: [1, 2],
         stories: [buildStory(1), buildStory(2)],
         fetchedAt,
       },
@@ -38,22 +38,16 @@ describe('story reducer', () => {
       payload: {},
     });
 
-    const refreshedState = reducer(requestState, {
+    const loadedState = reducer(requestState, {
       type: `${actionTypes.FETCH_STORY_IDS}_SUCCESS`,
       payload: {
         storyIds: [4, 5],
-      },
-    });
-
-    const loadedState = reducer(refreshedState, {
-      type: `${actionTypes.FETCH_STORIES}_SUCCESS`,
-      payload: {
-        page: 0,
         stories: [buildStory(4), buildStory(5)],
         fetchedAt: 20,
       },
     });
 
+    expect(loadedState.storyIds).toEqual([4, 5]);
     expect(loadedState.stories).toEqual([buildStory(4), buildStory(5)]);
     expect(loadedState.page).toBe(1);
     expect(loadedState.pageError).toBe('');
@@ -149,7 +143,8 @@ describe('story reducer', () => {
     );
 
     expect(state.error).toBe('');
-    expect(state.pageError).toBe('Network unavailable');
+    expect(state.pageError).toBe('');
+    expect(state.refreshError).toBe('Network unavailable');
     expect(state.stories).toEqual([buildStory(1)]);
   });
 });

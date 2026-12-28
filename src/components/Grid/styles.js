@@ -4,5 +4,5 @@ export const GridWrapper = styled.ul`
   margin-bottom: 20px;
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: 32px;
+  gap: ${({ $wide }) => ($wide ? '24px' : '32px')};
 `;

@@ -1,4 +1,4 @@
-import styled from 'styled-components';
+import styled, { css } from 'styled-components';
 
 const RADIUS = 4;
 
@@ -27,6 +27,14 @@ export const ExternalLink = styled.div`
 export const ImageLink = styled.a`
   display: block;
   text-decoration: none;
+
+  ${({ $wide, theme }) => $wide && css`
+    position: relative;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    border-radius: ${RADIUS}px ${RADIUS}px 0 0;
+    background-color: ${theme.backgroundSecondary};
+  `}
 `;
 
 export const TitleLink = styled.a`
@@ -45,6 +53,21 @@ export const Image = styled.img`
   border-top-right-radius: ${RADIUS}px;
   object-fit: cover;
   background-color: #ff6600;
+  filter: ${({ $muted }) => ($muted ? 'saturate(0.58) brightness(0.82)' : 'none')};
+
+  ${({ $wide, $fit }) => $wide && css`
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    height: 100%;
+    background-color: transparent;
+    object-fit: ${$fit === 'compact' ? 'scale-down' : $fit};
+
+    ${$fit === 'compact' && css`
+      max-width: 104px;
+      max-height: 65%;
+    `}
+  `}
 `;
 
 export const Content = styled.div`

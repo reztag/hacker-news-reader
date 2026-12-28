@@ -5,6 +5,7 @@ export const createCachedStoryState = cache => ({
   isFetching: false,
   error: '',
   pageError: '',
+  refreshError: '',
   lastFetchedAt: cache.fetchedAt,
   hasFreshCache: !!cache.isFresh,
 });

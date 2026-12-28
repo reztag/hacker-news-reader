@@ -7,6 +7,7 @@ const getInitialState = () => ({
   isFetching: false,
   error: '',
   pageError: '',
+  refreshError: '',
   lastFetchedAt: 0,
   hasFreshCache: false,
 });
@@ -32,6 +33,7 @@ const story = (state = getInitialState(), { type, payload }) => {
         isFetching: true,
         error: '',
         pageError: '',
+        refreshError: '',
       };
     case `${actionTypes.FETCH_STORIES}_REQUEST`:
       return {
@@ -43,34 +45,36 @@ const story = (state = getInitialState(), { type, payload }) => {
       return {
         ...state,
         storyIds: payload.storyIds,
+        stories: dedupeStories(payload.stories),
+        page: 1,
+        isFetching: false,
         error: '',
+        pageError: '',
+        refreshError: '',
+        lastFetchedAt: payload.fetchedAt,
+        hasFreshCache: true,
       };
     case `${actionTypes.FETCH_STORIES}_SUCCESS`:
-      const stories = payload.page === 0 ? payload.stories : [...state.stories, ...payload.stories];
-
       return {
         ...state,
-        stories: dedupeStories(stories),
+        stories: dedupeStories([...state.stories, ...payload.stories]),
         page: payload.page + 1,
         isFetching: false,
         error: '',
         pageError: '',
-        lastFetchedAt: payload.fetchedAt,
-        hasFreshCache: true,
       };
     case `${actionTypes.FETCH_STORY_IDS}_FAILURE`:
       return {
         ...state,
         isFetching: false,
         ...(state.stories.length === 0
-          ? { error: payload.message, pageError: '' }
-          : { error: '', pageError: payload.message }),
+          ? { error: payload.message }
+          : { refreshError: payload.message }),
       };
     case `${actionTypes.FETCH_STORIES}_FAILURE`:
       return {
         ...state,
         isFetching: false,
-        hasFreshCache: false,
         ...(state.stories.length === 0
           ? { error: payload.message, pageError: '' }
           : { pageError: payload.message }),

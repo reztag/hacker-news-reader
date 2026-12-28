@@ -30,7 +30,7 @@ const isXPreviewHostname = hostname =>
   hostname.endsWith('.x.com') ||
   hostname.endsWith('.twitter.com');
 
-const GridItem = memo(({ url, title, id, kids = [], descendants, useEmojiIcon = false }) => {
+const GridItem = memo(({ url, title, id, kids = [], descendants, useEmojiIcon = false, widePreview = false }) => {
   const site = getSiteHostname(url) || 'news.ycombinator.com';
   const link = getArticleLink({ url, id });
   const commentUrl = `${HN_ITEM}${id}`;
@@ -43,6 +43,19 @@ const GridItem = memo(({ url, title, id, kids = [], descendants, useEmojiIcon = 
     window.open(link, '_blank', 'noopener,noreferrer');
   };
   const [imageSrc, setImageSrc] = useState(fallbackImageSrc);
+  const [loadedImage, setLoadedImage] = useState(null);
+  const imageFit = loadedImage?.src === imageSrc ? loadedImage.fit : 'contain';
+
+  const fitWidePreview = ({ currentTarget: { naturalWidth, naturalHeight } }) => {
+    const ratio = naturalWidth / naturalHeight;
+    let fit = 'contain';
+    if (naturalWidth <= 256 && naturalHeight <= 256) {
+      fit = 'compact';
+    } else if (naturalWidth >= 320 && ratio >= 1.6 && ratio <= 2) {
+      fit = 'cover';
+    }
+    setLoadedImage({ src: imageSrc, fit });
+  };
 
   useEffect(() => {
     let isMounted = true;
@@ -54,7 +67,8 @@ const GridItem = memo(({ url, title, id, kids = [], descendants, useEmojiIcon = 
       };
     }
 
-    linkPreviewApi.getPreviewImage(link).then(previewImageUrl => {
+    const getPreview = widePreview ? linkPreviewApi.getSocialPreviewImage : linkPreviewApi.getPreviewImage;
+    getPreview(link).then(previewImageUrl => {
       if (isMounted && previewImageUrl) {
         setImageSrc(previewImageUrl);
       }
@@ -63,7 +77,7 @@ const GridItem = memo(({ url, title, id, kids = [], descendants, useEmojiIcon = 
     return () => {
       isMounted = false;
     };
-  }, [fallbackImageSrc, isXLink, link]);
+  }, [fallbackImageSrc, isXLink, link, widePreview]);
 
   return (
     <Item>
@@ -81,6 +95,7 @@ const GridItem = memo(({ url, title, id, kids = [], descendants, useEmojiIcon = 
       >
         <Card>
           <ImageLink 
+            $wide={widePreview}
             href={link} 
             tabIndex={-1} 
             onClick={e => e.stopPropagation()} 
@@ -88,9 +103,13 @@ const GridItem = memo(({ url, title, id, kids = [], descendants, useEmojiIcon = 
             rel="noopener noreferrer"
           >
             <Image
+              $wide={widePreview}
+              $fit={imageSrc === fallbackImageSrc ? 'cover' : imageFit}
+              $muted={imageSrc === FALLBACK_THUMBNAIL}
               src={imageSrc}
               alt={`${site} thumbnail`}
               loading="lazy"
+              onLoad={widePreview && imageSrc !== fallbackImageSrc ? fitWidePreview : undefined}
               onError={() => {
                 if (imageSrc !== fallbackImageSrc) {
                   setImageSrc(fallbackImageSrc);
@@ -156,6 +175,7 @@ GridItem.propTypes = {
   kids: PropTypes.array,
   descendants: PropTypes.number,
   useEmojiIcon: PropTypes.bool,
+  widePreview: PropTypes.bool,
 };
 
 export default GridItem;

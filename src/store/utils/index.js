@@ -30,5 +30,5 @@ const mapTypeToRequest = type => ({
 
 export const buildRequestCreator = (type, requestCallback) => {
   const request = mapTypeToRequest(type);
-  return (payload = {}) => dispatch => requestCallback({ request, payload, dispatch });
+  return (payload = {}) => (dispatch, getState) => requestCallback({ request, payload, dispatch, getState });
 };

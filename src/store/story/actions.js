@@ -1,5 +1,6 @@
 import hackerNewsApi from 'services/hackerNewsApi';
 import { buildRequestCreator } from 'store/utils';
+import { hasMoreStoriesSelector } from './selectors';
 
 const NS = '@hackerNewsReader/story';
 
@@ -9,31 +10,35 @@ export const actionTypes = {
 };
 
 const actions = {
-  fetchStoryIds: buildRequestCreator(actionTypes.FETCH_STORY_IDS, async ({ request, payload, dispatch }) => {
+  fetchStoryIds: buildRequestCreator(actionTypes.FETCH_STORY_IDS, async ({ request, payload, dispatch, getState }) => {
+    if (getState().story.isFetching) {
+      return;
+    }
+
     dispatch(request.request(payload));
 
     try {
       const storyIds = await hackerNewsApi.getTopStoryIds();
-      dispatch(request.success({ storyIds }));
-      await dispatch(actions.fetchStories({ storyIds, page: 0 }));
+      const stories = await loadStoryPage(storyIds, 0);
+      dispatch(request.success({ storyIds, stories, fetchedAt: Date.now() }));
       return storyIds;
     } catch (error) {
       return dispatch(request.failure({ message: error.message || 'Failed to load top stories.' }));
     }
   }),
-  fetchStories: buildRequestCreator(actionTypes.FETCH_STORIES, async ({ request, payload, dispatch }) => {
-    const { storyIds, page } = payload;
-    dispatch(request.request(payload));
+  fetchStories: buildRequestCreator(actionTypes.FETCH_STORIES, async ({ request, dispatch, getState }) => {
+    const state = getState();
+    const { storyIds, page, isFetching, refreshError } = state.story;
+
+    if (isFetching || refreshError || !hasMoreStoriesSelector(state)) {
+      return;
+    }
+
+    dispatch(request.request({ page }));
 
     try {
-      const stories = await hackerNewsApi.getStoriesByPage(storyIds, page);
-      const fetchedAt = Date.now();
-
-      if (!stories.length) {
-        throw new Error('No stories were returned for this page.');
-      }
-
-      return dispatch(request.success({ stories, page, fetchedAt }));
+      const stories = await loadStoryPage(storyIds, page);
+      return dispatch(request.success({ stories, page }));
     } catch (error) {
       return dispatch(
         request.failure({
@@ -43,6 +48,16 @@ const actions = {
       );
     }
   }),
+};
+
+const loadStoryPage = async (storyIds, page) => {
+  const stories = await hackerNewsApi.getStoriesByPage(storyIds, page);
+
+  if (!stories.length) {
+    throw new Error('No stories were returned for this page.');
+  }
+
+  return stories;
 };
 
 export default actions;

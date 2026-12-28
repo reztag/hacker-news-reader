@@ -17,6 +17,11 @@ export const Header = styled.header`
   position: fixed;
   top: 0;
   z-index: 2;
+
+  ${tablet} {
+    position: relative;
+    height: auto;
+  }
 `;
 
 export const Content = styled.div`
@@ -33,6 +38,7 @@ export const Content = styled.div`
   ${tablet} {
     max-width: 96%;
     grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
     justify-items: stretch;
     padding-top: 10px;
     padding-bottom: 10px;
@@ -53,6 +59,12 @@ export const CenterSection = styled.div`
   align-items: center;
   gap: 12px;
   min-width: 0;
+
+  ${tablet} {
+    &:empty {
+      display: none;
+    }
+  }
 `;
 
 export const RightSection = styled(NavSection)`
@@ -61,6 +73,7 @@ export const RightSection = styled(NavSection)`
   ${tablet} {
     justify-self: stretch;
     justify-content: flex-end;
+    gap: 8px;
   }
 `;
 
@@ -76,7 +89,7 @@ export const Spacer = styled.div`
   height: ${HEIGHT}px;
 
   ${tablet} {
-    height: 96px;
+    display: none;
   }
 `;
 
@@ -101,6 +114,10 @@ export const ControlButton = styled.button`
     background: ${({ theme }) => theme.backgroundSecondary};
     border-color: ${({ theme }) => theme.textSecondary};
     transform: translateY(-1px);
+  }
+
+  ${tablet} {
+    padding-inline: 9px;
   }
 `;
 
