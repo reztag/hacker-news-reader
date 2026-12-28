@@ -174,6 +174,109 @@ export const StatusText = styled.span`
   font-size: 15px;
 `;
 
+export const FeedSelectWrapper = styled.div`
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+`;
+
+export const FeedSelect = styled.select`
+  appearance: none;
+  -webkit-appearance: none;
+  min-height: 36px;
+  padding: 0 32px 0 14px;
+  border-radius: 999px;
+  border: 1px solid ${({ theme }) => theme.border};
+  background: ${({ theme }) => theme.background};
+  color: ${({ theme }) => theme.text};
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease;
+
+  &:hover,
+  &:focus {
+    outline: none;
+    border-color: ${({ theme }) => theme.textSecondary};
+  }
+`;
+
+export const FeedSelectChevron = styled.span`
+  position: absolute;
+  right: 10px;
+  display: inline-flex;
+  width: 14px;
+  height: 14px;
+  pointer-events: none;
+  color: ${({ theme }) => theme.textSecondary};
+
+  svg {
+    width: 14px;
+    height: 14px;
+  }
+`;
+
+export const SearchPill = styled.div`
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 260px;
+  max-width: 100%;
+
+  ${tablet} {
+    width: 100%;
+  }
+`;
+
+export const SearchInput = styled.input`
+  width: 100%;
+  min-height: 38px;
+  padding: 0 32px 0 14px;
+  border-radius: 999px;
+  border: 1px solid ${({ theme }) => theme.border};
+  background: ${({ theme }) => theme.background};
+  color: ${({ theme }) => theme.text};
+  font: inherit;
+  font-size: 14px;
+
+  &::placeholder {
+    color: ${({ theme }) => theme.textSecondary};
+  }
+
+  &::-webkit-search-cancel-button {
+    -webkit-appearance: none;
+    appearance: none;
+  }
+
+  &:focus {
+    outline: none;
+    border-color: ${({ theme }) => theme.textSecondary};
+  }
+`;
+
+export const SearchClearButton = styled.button`
+  position: absolute;
+  right: 8px;
+  border: 0;
+  background: none;
+  color: ${({ theme }) => theme.textSecondary};
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 2px 6px;
+
+  &:hover {
+    color: ${({ theme }) => theme.text};
+  }
+`;
+
+export const IconControlButton = styled(ControlButton)`
+  padding: 0;
+  width: 38px;
+  justify-content: center;
+`;
+
 export const ModalBackdrop = styled.div`
   position: fixed;
   inset: 0;

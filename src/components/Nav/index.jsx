@@ -5,7 +5,15 @@ import storyActions from 'store/story/actions';
 import { FEED_CACHE_TTL_MS } from 'store/middleware/localStorageMiddleware/feedCache';
 import Nav from './Nav.jsx';
 
-const ConnectedNav = () => {
+const ConnectedNav = ({
+  feed,
+  onSelectFeed,
+  filterQuery,
+  onFilterChange,
+  isSearchOpen,
+  onToggleSearch,
+  searchInputRef,
+}) => {
   const dispatch = useDispatch();
   const layout = useSelector(state => state.app.layout);
   const theme = useSelector(state => state.app.theme);
@@ -42,11 +50,18 @@ const ConnectedNav = () => {
     <Nav
       layout={layout}
       theme={theme}
+      feed={feed}
+      onSelectFeed={onSelectFeed}
+      filterQuery={filterQuery}
+      onFilterChange={onFilterChange}
+      isSearchOpen={isSearchOpen}
+      onToggleSearch={onToggleSearch}
+      searchInputRef={searchInputRef}
       lastFetchedAt={lastFetchedAt}
       showStaleStatus={showStaleStatus}
       isOffline={isOffline}
       isRefreshing={isRefreshing}
-      onRefresh={() => dispatch(storyActions.fetchStoryIds({ force: true }))}
+      onRefresh={() => dispatch(storyActions.fetchStoryIds({ feed, force: true }))}
       setTheme={nextTheme => dispatch(actions.setTheme({ theme: nextTheme }))}
       setLayout={nextLayout => dispatch(actions.setLayout({ layout: nextLayout }))}
     />

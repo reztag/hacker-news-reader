@@ -19,12 +19,6 @@ import { useVisitedStories } from 'utils/visitedStories';
 
 import {
   Wrapper,
-  Toolbar,
-  FeedTabs,
-  FeedTab,
-  FilterBox,
-  FilterInput,
-  ClearFilterButton,
   StateCard,
   StateMessage,
   StateSubMessage,
@@ -32,14 +26,6 @@ import {
   InlineMessage,
   LoaderMessage,
 } from './styles';
-
-const FEED_OPTIONS = [
-  { id: FEED_TYPES.top, label: 'Top' },
-  { id: FEED_TYPES.new, label: 'New' },
-  { id: FEED_TYPES.best, label: 'Best' },
-  { id: FEED_TYPES.ask, label: 'Ask' },
-  { id: FEED_TYPES.show, label: 'Show' },
-];
 
 const isEditableTarget = target => {
   if (!target) {
@@ -59,6 +45,7 @@ const App = ({ widePreviews = false }) => {
   const staleRefreshAttemptedFor = useRef(null);
   const filterInputRef = useRef(null);
   const [filterQuery, setFilterQuery] = useState('');
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
   const visitedIds = useVisitedStories();
   const layout = useSelector(state => state.app.layout);
   const theme = useSelector(state => state.app.theme);
@@ -119,6 +106,12 @@ const App = ({ widePreviews = false }) => {
   }, [theme]);
 
   useEffect(() => {
+    if (isSearchOpen) {
+      filterInputRef.current?.focus();
+    }
+  }, [isSearchOpen]);
+
+  useEffect(() => {
     const handleKeyDown = event => {
       if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) {
         return;
@@ -128,8 +121,9 @@ const App = ({ widePreviews = false }) => {
         return;
       }
 
-      if (event.key === 'Escape' && document.activeElement === filterInputRef.current) {
+      if (event.key === 'Escape' && (isSearchOpen || document.activeElement === filterInputRef.current)) {
         setFilterQuery('');
+        setIsSearchOpen(false);
         filterInputRef.current?.blur();
         return;
       }
@@ -140,6 +134,7 @@ const App = ({ widePreviews = false }) => {
 
       if (event.key === '/') {
         event.preventDefault();
+        setIsSearchOpen(true);
         filterInputRef.current?.focus();
       } else if (event.key === 'r') {
         dispatch(storyActions.fetchStoryIds({ feed, force: true }));
@@ -152,7 +147,7 @@ const App = ({ widePreviews = false }) => {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [dispatch, feed, layout, theme]);
+  }, [dispatch, feed, isSearchOpen, layout, theme]);
 
   const fetchStories = () => dispatch(storyActions.fetchStories());
   const refreshStories = () => dispatch(storyActions.fetchStoryIds({ feed, force: true }));
@@ -161,51 +156,33 @@ const App = ({ widePreviews = false }) => {
       return;
     }
     setFilterQuery('');
+    setIsSearchOpen(false);
     staleRefreshAttemptedFor.current = `${nextFeed}:0`;
     dispatch(storyActions.fetchStoryIds({ feed: nextFeed, force: true }));
+  };
+  const toggleSearch = nextState => {
+    setIsSearchOpen(prev => {
+      const resolved = typeof nextState === 'boolean' ? nextState : !prev;
+      if (!resolved) {
+        setFilterQuery('');
+      }
+      return resolved;
+    });
   };
 
   return (
     <ThemeProvider theme={theme === themes.light ? colorsLight : colorsDark}>
       <div>
-        <Nav />
+        <Nav
+          feed={feed}
+          onSelectFeed={selectFeed}
+          filterQuery={filterQuery}
+          onFilterChange={setFilterQuery}
+          isSearchOpen={isSearchOpen}
+          onToggleSearch={toggleSearch}
+          searchInputRef={filterInputRef}
+        />
         <Wrapper>
-          <Toolbar>
-            <FeedTabs role="tablist" aria-label="Hacker News feeds">
-              {FEED_OPTIONS.map(option => (
-                <FeedTab
-                  key={option.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={feed === option.id}
-                  $active={feed === option.id}
-                  onClick={() => selectFeed(option.id)}
-                >
-                  {option.label}
-                </FeedTab>
-              ))}
-            </FeedTabs>
-            <FilterBox>
-              <FilterInput
-                ref={filterInputRef}
-                type="search"
-                aria-label="Filter stories"
-                placeholder="Filter stories... (/)"
-                value={filterQuery}
-                onChange={event => setFilterQuery(event.target.value)}
-              />
-              {filterQuery ? (
-                <ClearFilterButton
-                  type="button"
-                  aria-label="Clear filter"
-                  onClick={() => setFilterQuery('')}
-                >
-                  &times;
-                </ClearFilterButton>
-              ) : null}
-            </FilterBox>
-          </Toolbar>
-
           {!hasStories && isFetching ? (
             <StateCard data-testid="initial-loader">
               <Loader size={88} />

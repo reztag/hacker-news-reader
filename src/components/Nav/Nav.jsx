@@ -16,6 +16,13 @@ import {
   ControlLabel,
   StatusPill,
   StatusText,
+  FeedSelectWrapper,
+  FeedSelect,
+  FeedSelectChevron,
+  SearchPill,
+  SearchInput,
+  SearchClearButton,
+  IconControlButton,
   ModalBackdrop,
   ModalDialog,
   ModalHeader,
@@ -90,9 +97,50 @@ const RefreshIcon = ({ className }) => (
   </svg>
 );
 
+const SearchIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path
+      d="M11 19a8 8 0 1 0 0-16a8 8 0 0 0 0 16Zm10 2-4.35-4.35"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+);
+
+const ChevronDownIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path
+      d="m6 9 6 6 6-6"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+);
+
+const FEED_OPTIONS = [
+  { id: 'top', label: 'Top' },
+  { id: 'new', label: 'New' },
+  { id: 'best', label: 'Best' },
+  { id: 'ask', label: 'Ask' },
+  { id: 'show', label: 'Show' },
+];
+
 const Nav = ({
   layout,
   theme,
+  feed = 'top',
+  onSelectFeed,
+  filterQuery = '',
+  onFilterChange,
+  isSearchOpen = false,
+  onToggleSearch,
+  searchInputRef,
   setLayout,
   setTheme,
   lastFetchedAt = 0,
@@ -155,9 +203,50 @@ const Nav = ({
         <Content>
           <NavSection>
             <Brand>{'// Hacker News Reader'}</Brand>
+            {onSelectFeed ? (
+              <FeedSelectWrapper>
+                <FeedSelect
+                  aria-label="Select Hacker News feed"
+                  value={feed}
+                  onChange={event => onSelectFeed(event.target.value)}
+                >
+                  {FEED_OPTIONS.map(option => (
+                    <option key={option.id} value={option.id}>
+                      {option.label}
+                    </option>
+                  ))}
+                </FeedSelect>
+                <FeedSelectChevron aria-hidden="true">
+                  <ChevronDownIcon />
+                </FeedSelectChevron>
+              </FeedSelectWrapper>
+            ) : null}
           </NavSection>
           <CenterSection>
-            {showStaleStatus ? (
+            {isSearchOpen || filterQuery ? (
+              <SearchPill>
+                <SearchInput
+                  ref={searchInputRef}
+                  type="search"
+                  aria-label="Filter stories"
+                  placeholder="Filter stories... (/)"
+                  value={filterQuery}
+                  onChange={event => onFilterChange?.(event.target.value)}
+                />
+                <SearchClearButton
+                  type="button"
+                  aria-label={filterQuery ? 'Clear filter' : 'Close filter'}
+                  onClick={() => {
+                    onFilterChange?.('');
+                    if (!filterQuery) {
+                      onToggleSearch?.(false);
+                    }
+                  }}
+                >
+                  &times;
+                </SearchClearButton>
+              </SearchPill>
+            ) : showStaleStatus ? (
               <StatusPill role="status" aria-live="polite">
                 <span aria-hidden="true" style={{ fontSize: '15px', display: 'flex', alignItems: 'center' }}>{'\u26A0\uFE0F'}</span>
                 <StatusText>{statusText}</StatusText>
@@ -165,6 +254,19 @@ const Nav = ({
             ) : null}
           </CenterSection>
           <RightSection>
+          {onToggleSearch ? (
+            <IconControlButton
+              type="button"
+              aria-label="Toggle story filter"
+              aria-pressed={isSearchOpen || Boolean(filterQuery)}
+              title="Filter stories (/)"
+              onClick={() => onToggleSearch()}
+            >
+              <ControlIcon>
+                <SearchIcon />
+              </ControlIcon>
+            </IconControlButton>
+          ) : null}
           <ControlButton
             type="button"
             aria-label="Refresh stories"
@@ -243,6 +345,13 @@ const Nav = ({
 Nav.propTypes = {
   layout: PropTypes.string.isRequired,
   theme: PropTypes.string.isRequired,
+  feed: PropTypes.string,
+  onSelectFeed: PropTypes.func,
+  filterQuery: PropTypes.string,
+  onFilterChange: PropTypes.func,
+  isSearchOpen: PropTypes.bool,
+  onToggleSearch: PropTypes.func,
+  searchInputRef: PropTypes.shape({ current: PropTypes.any }),
   setLayout: PropTypes.func.isRequired,
   setTheme: PropTypes.func.isRequired,
   lastFetchedAt: PropTypes.number,

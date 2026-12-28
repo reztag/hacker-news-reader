@@ -241,7 +241,7 @@ describe('App', () => {
     );
   });
 
-  it('switches Hacker News feeds when clicking a feed tab', async () => {
+  it('switches Hacker News feeds when changing the feed dropdown', async () => {
     vi.spyOn(global, 'fetch').mockImplementation(url => {
       if (url.endsWith('/topstories.json')) {
         return Promise.resolve(createFetchResponse([1]));
@@ -256,13 +256,15 @@ describe('App', () => {
     renderApp();
     expect(await screen.findByText('Story 1')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('tab', { name: 'New' }));
+    fireEvent.change(screen.getByRole('combobox', { name: 'Select Hacker News feed' }), {
+      target: { value: 'new' },
+    });
 
     expect(await screen.findByText('Story 99')).toBeInTheDocument();
     expect(screen.queryByText('Story 1')).not.toBeInTheDocument();
   });
 
-  it('filters loaded stories by title and supports keyboard shortcuts & About dialog', async () => {
+  it('filters loaded stories by title via the navbar search and supports keyboard shortcuts & About dialog', async () => {
     vi.spyOn(global, 'fetch').mockImplementation(url => {
       if (url.endsWith('/topstories.json')) {
         return Promise.resolve(createFetchResponse([1, 2]));
@@ -279,8 +281,8 @@ describe('App', () => {
     renderApp();
     expect(await screen.findByText('Rust compiler speedups')).toBeInTheDocument();
 
-    const filterInput = screen.getByRole('searchbox', { name: 'Filter stories' });
     fireEvent.keyDown(window, { key: '/' });
+    const filterInput = screen.getByRole('searchbox', { name: 'Filter stories' });
     expect(filterInput).toHaveFocus();
 
     fireEvent.change(filterInput, { target: { value: 'rust' } });
