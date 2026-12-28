@@ -30,30 +30,79 @@ const getAbsoluteUrl = ({ value, baseUrl }) => {
   }
 };
 
-const parsePreviewImage = async ({ html, url, metadataOnly }) => {
-  // Read third-party HTML as data without creating browser DOM elements.
-  const { parse } = await import('parse5');
-  const nodes = [parse(html)];
+const decodeHtmlEntities = value =>
+  value.replace(/&(?:#x([0-9a-f]+)|#(\d+)|(amp|quot|apos|lt|gt));/gi, (match, hex, dec, named) => {
+    if (hex) {
+      return String.fromCodePoint(parseInt(hex, 16));
+    }
+    if (dec) {
+      return String.fromCodePoint(parseInt(dec, 10));
+    }
+    switch (named.toLowerCase()) {
+      case 'amp':
+        return '&';
+      case 'quot':
+        return '"';
+      case 'apos':
+        return "'";
+      case 'lt':
+        return '<';
+      case 'gt':
+        return '>';
+      default:
+        return match;
+    }
+  });
+
+const parseTagAttributes = rawAttributes => {
+  const attributes = {};
+  const attrPattern = /([^\s=/>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g;
+  let match;
+
+  while ((match = attrPattern.exec(rawAttributes)) !== null) {
+    const name = match[1].toLowerCase();
+    const rawValue = match[2] ?? match[3] ?? match[4] ?? '';
+    attributes[name] = decodeHtmlEntities(rawValue.trim());
+  }
+
+  return attributes;
+};
+
+const stripIgnoredHtmlBlocks = html =>
+  html
+    .replace(/<!--[\s\S]*?-->/g, '')
+    .replace(/<(script|style|noscript|template)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, '');
+
+const parsePreviewImage = ({ html, url, metadataOnly }) => {
+  if (!html || typeof html !== 'string') {
+    return '';
+  }
+
+  // Scan third-party HTML as plain text without creating browser DOM elements.
+  const sanitizedHtml = stripIgnoredHtmlBlocks(html);
   const isGitHub = metadataOnly && /^https?:\/\/(?:www\.)?github\.com(?:[/:?#]|$)/i.test(url);
+  const tagPattern = /<(meta|link|img)\b([^>]*?)>/gi;
   let bestPriority = IMAGE_METADATA.length;
   let bestImage = '';
   let firstImage;
+  let match;
 
-  while (nodes.length) {
-    const { tagName, attrs, childNodes = [] } = nodes.pop();
-    for (let index = childNodes.length - 1; index >= 0; index -= 1) {
-      nodes.push(childNodes[index]);
-    }
+  while ((match = tagPattern.exec(sanitizedHtml)) !== null) {
+    const tagName = match[1].toLowerCase();
+    const attributes = parseTagAttributes(match[2]);
 
     if (!metadataOnly && tagName === 'img' && firstImage === undefined) {
-      firstImage = attrs.find(({ name }) => name === 'src')?.value ?? '';
+      firstImage = attributes.src ?? '';
+      continue;
     }
+
     if (tagName !== 'meta' && tagName !== 'link') {
       continue;
     }
 
-    const attributes = Object.fromEntries(attrs.map(({ name, value }) => [name, value]));
-    const priority = IMAGE_METADATA.findIndex(([tag, name, value]) => tag === tagName && attributes[name] === value);
+    const priority = IMAGE_METADATA.findIndex(
+      ([tag, name, value]) => tag === tagName && attributes[name]?.toLowerCase() === value,
+    );
     if (priority < 0 || priority >= bestPriority) {
       continue;
     }
@@ -212,10 +261,10 @@ if (typeof window !== 'undefined') {
   });
 }
 
-const fetchPreviewHtml = url => {
+const fetchPreviewHtml = (url, metadataOnly = false) => {
   if (isExtensionRuntimeAvailable()) {
     return new Promise((resolve, reject) => {
-      chrome.runtime.sendMessage({ type: 'FETCH_PREVIEW_HTML', url }, response => {
+      chrome.runtime.sendMessage({ type: 'FETCH_PREVIEW_HTML', url, metadataOnly }, response => {
         if (chrome.runtime.lastError) {
           reject(new Error(chrome.runtime.lastError.message));
           return;
@@ -236,13 +285,22 @@ const fetchPreviewHtml = url => {
       throw new Error(`Preview request failed with status ${response.status}`);
     }
 
+    const contentType = response.headers?.get?.('content-type') || '';
+    if (
+      contentType &&
+      !contentType.toLowerCase().includes('text/html') &&
+      !contentType.toLowerCase().includes('application/xhtml+xml')
+    ) {
+      throw new Error(`Unsupported preview content type: ${contentType}`);
+    }
+
     return response.text();
   });
 };
 
 const refreshPreviewImage = ({ url, cacheKey, metadataOnly }) => {
   if (!inFlightPreviewRequests.has(cacheKey)) {
-    const previewRequest = fetchPreviewHtml(url)
+    const previewRequest = fetchPreviewHtml(url, metadataOnly)
       .then(html => parsePreviewImage({ html, url, metadataOnly }))
       .catch(() => '')
       .then(imageUrl => {

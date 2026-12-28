@@ -214,4 +214,35 @@ describe('linkPreviewApi', () => {
     expect(saved['https://example.com/article-0']).toBeUndefined();
     expect(saved['https://example.com/article-279']).toBeDefined();
   });
+
+  it('decodes HTML entities and ignores meta tags inside comments or scripts', async () => {
+    vi.spyOn(global, 'fetch').mockResolvedValue({
+      ok: true,
+      headers: { get: () => 'text/html; charset=utf-8' },
+      text: async () => `
+        <html>
+          <head>
+            <!-- <meta property="og:image" content="https://example.com/commented.png"> -->
+            <script>const x = '<meta property="og:image" content="https://example.com/script.png">';</script>
+            <META PROPERTY='og:image' CONTENT="https://example.com/img.png?w=800&amp;q=80" />
+          </head>
+        </html>`,
+    });
+
+    await expect(linkPreviewApi.getPreviewImage('https://example.com/entities')).resolves.toBe(
+      'https://example.com/img.png?w=800&q=80',
+    );
+  });
+
+  it('skips non-HTML responses such as PDFs', async () => {
+    const textSpy = vi.fn();
+    vi.spyOn(global, 'fetch').mockResolvedValue({
+      ok: true,
+      headers: { get: () => 'application/pdf' },
+      text: textSpy,
+    });
+
+    await expect(linkPreviewApi.getPreviewImage('https://example.com/paper.pdf')).resolves.toBe('');
+    expect(textSpy).not.toHaveBeenCalled();
+  });
 });
