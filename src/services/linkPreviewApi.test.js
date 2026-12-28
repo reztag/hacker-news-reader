@@ -224,7 +224,8 @@ describe('linkPreviewApi', () => {
           <head>
             <!-- <meta property="og:image" content="https://example.com/commented.png"> -->
             <script>const x = '<meta property="og:image" content="https://example.com/script.png">';</script>
-            <META PROPERTY='og:image' CONTENT="https://example.com/img.png?w=800&amp;q=80" />
+            <meta name="description" content="a > b &#9999999; &#x110000;">
+            <META data-note="x > y" PROPERTY='og:image' CONTENT="https://example.com/img.png?w=800&amp;q=80" />
           </head>
         </html>`,
     });

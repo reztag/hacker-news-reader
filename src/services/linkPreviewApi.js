@@ -35,11 +35,11 @@ const getAbsoluteUrl = ({ value, baseUrl }) => {
 
 const decodeHtmlEntities = value =>
   value.replace(/&(?:#x([0-9a-f]+)|#(\d+)|(amp|quot|apos|lt|gt));/gi, (match, hex, dec, named) => {
-    if (hex) {
-      return String.fromCodePoint(parseInt(hex, 16));
-    }
-    if (dec) {
-      return String.fromCodePoint(parseInt(dec, 10));
+    if (hex || dec) {
+      const codePoint = parseInt(hex || dec, hex ? 16 : 10);
+      return Number.isInteger(codePoint) && codePoint >= 0 && codePoint <= 0x10ffff
+        ? String.fromCodePoint(codePoint)
+        : match;
     }
     switch (named.toLowerCase()) {
       case 'amp':
@@ -84,7 +84,7 @@ const parsePreviewImage = ({ html, url, metadataOnly }) => {
   // Scan third-party HTML as plain text without creating browser DOM elements.
   const sanitizedHtml = stripIgnoredHtmlBlocks(html);
   const isGitHub = metadataOnly && /^https?:\/\/(?:www\.)?github\.com(?:[/:?#]|$)/i.test(url);
-  const tagPattern = /<(meta|link|img)\b([^>]*?)>/gi;
+  const tagPattern = /<(meta|link|img)\b((?:"[^"]*"|'[^']*'|[^>"'])*?)>/gi;
   let bestPriority = IMAGE_METADATA.length;
   let bestImage = '';
   let firstImage;
@@ -283,22 +283,32 @@ const fetchPreviewHtml = (url, metadataOnly = false) => {
     });
   }
 
-  return fetch(url).then(response => {
-    if (!response.ok) {
-      throw new Error(`Preview request failed with status ${response.status}`);
-    }
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timeoutId = controller ? setTimeout(() => controller.abort(), 6000) : null;
 
-    const contentType = response.headers?.get?.('content-type') || '';
-    if (
-      contentType &&
-      !contentType.toLowerCase().includes('text/html') &&
-      !contentType.toLowerCase().includes('application/xhtml+xml')
-    ) {
-      throw new Error(`Unsupported preview content type: ${contentType}`);
-    }
+  return fetch(url, controller ? { signal: controller.signal } : undefined)
+    .then(response => {
+      if (!response.ok) {
+        throw new Error(`Preview request failed with status ${response.status}`);
+      }
 
-    return response.text();
-  });
+      const contentType = response.headers?.get?.('content-type') || '';
+      if (
+        contentType &&
+        !contentType.toLowerCase().includes('text/html') &&
+        !contentType.toLowerCase().includes('application/xhtml+xml')
+      ) {
+        response.body?.cancel?.().catch(() => {});
+        throw new Error(`Unsupported preview content type: ${contentType}`);
+      }
+
+      return response.text();
+    })
+    .finally(() => {
+      if (timeoutId !== null) {
+        clearTimeout(timeoutId);
+      }
+    });
 };
 
 const drainPreviewFetchQueue = () => {

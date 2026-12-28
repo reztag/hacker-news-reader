@@ -120,7 +120,11 @@ const App = ({ widePreviews = false }) => {
 
   useEffect(() => {
     const handleKeyDown = event => {
-      if (event.ctrlKey || event.metaKey || event.altKey) {
+      if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) {
+        return;
+      }
+
+      if (document.querySelector('[role="dialog"]')) {
         return;
       }
 
@@ -157,6 +161,7 @@ const App = ({ widePreviews = false }) => {
       return;
     }
     setFilterQuery('');
+    staleRefreshAttemptedFor.current = `${nextFeed}:0`;
     dispatch(storyActions.fetchStoryIds({ feed: nextFeed, force: true }));
   };
 

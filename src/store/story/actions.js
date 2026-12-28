@@ -47,12 +47,19 @@ const actions = {
       return;
     }
 
+    const requestId = latestFeedRequestId;
     dispatch(request.request({ page }));
 
     try {
       const stories = await loadStoryPage(storyIds, page);
+      if (requestId !== latestFeedRequestId) {
+        return undefined;
+      }
       return dispatch(request.success({ stories, page }));
     } catch (error) {
+      if (requestId !== latestFeedRequestId) {
+        return undefined;
+      }
       return dispatch(
         request.failure({
           message: error.message || 'Failed to load stories.',

@@ -72,6 +72,11 @@ export const FilterInput = styled.input`
     color: ${({ theme }) => theme.textSecondary};
   }
 
+  &::-webkit-search-cancel-button {
+    -webkit-appearance: none;
+    appearance: none;
+  }
+
   &:focus {
     outline: none;
     border-color: ${({ theme }) => theme.textSecondary};
