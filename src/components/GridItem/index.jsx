@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState, memo } from 'react';
 import PropTypes from 'prop-types';
 import getSiteHostname from 'utils/getSiteHostname';
 import getArticleLink, { HN_ITEM } from 'utils/getArticleLink';
+import { markStoryVisited } from 'utils/visitedStories';
 import linkPreviewApi from 'services/linkPreviewApi';
 
 import {
@@ -30,7 +31,7 @@ const isXPreviewHostname = hostname =>
   hostname.endsWith('.x.com') ||
   hostname.endsWith('.twitter.com');
 
-const GridItem = memo(({ url, title, id, kids = [], descendants, useEmojiIcon = false, widePreview = false }) => {
+const GridItem = memo(({ url, title, id, kids = [], descendants, useEmojiIcon = false, widePreview = false, isVisited = false }) => {
   const site = getSiteHostname(url) || 'news.ycombinator.com';
   const link = getArticleLink({ url, id });
   const commentUrl = `${HN_ITEM}${id}`;
@@ -39,7 +40,9 @@ const GridItem = memo(({ url, title, id, kids = [], descendants, useEmojiIcon = 
   const fallbackImageSrc = isXLink
     ? X_THUMBNAIL
     : FALLBACK_THUMBNAIL;
+  const handleMarkVisited = () => markStoryVisited(id);
   const openArticle = () => {
+    handleMarkVisited();
     window.open(link, '_blank', 'noopener,noreferrer');
   };
   const itemRef = useRef(null);
@@ -126,7 +129,10 @@ const GridItem = memo(({ url, title, id, kids = [], descendants, useEmojiIcon = 
             $wide={widePreview}
             href={link} 
             tabIndex={-1} 
-            onClick={e => e.stopPropagation()} 
+            onClick={e => {
+              e.stopPropagation();
+              handleMarkVisited();
+            }} 
             target="_blank" 
             rel="noopener noreferrer"
           >
@@ -134,6 +140,7 @@ const GridItem = memo(({ url, title, id, kids = [], descendants, useEmojiIcon = 
               $wide={widePreview}
               $fit={imageSrc === fallbackImageSrc ? 'cover' : imageFit}
               $muted={imageSrc === FALLBACK_THUMBNAIL}
+              $visited={isVisited}
               src={imageSrc}
               alt={`${site} thumbnail`}
               loading="lazy"
@@ -146,11 +153,14 @@ const GridItem = memo(({ url, title, id, kids = [], descendants, useEmojiIcon = 
             />
           </ImageLink>
           <Content>
-            <Title>
+            <Title $visited={isVisited}>
               <TitleLink 
                 href={link} 
                 tabIndex={-1} 
-                onClick={e => e.stopPropagation()} 
+                onClick={e => {
+                  e.stopPropagation();
+                  handleMarkVisited();
+                }} 
                 target="_blank" 
                 rel="noopener noreferrer"
               >
@@ -204,6 +214,7 @@ GridItem.propTypes = {
   descendants: PropTypes.number,
   useEmojiIcon: PropTypes.bool,
   widePreview: PropTypes.bool,
+  isVisited: PropTypes.bool,
 };
 
 export default GridItem;

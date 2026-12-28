@@ -16,6 +16,7 @@ export const Title = styled.h3`
   font-weight: 400;
   font-size: 16px;
   letter-spacing: 0.4px;
+  opacity: ${({ $visited }) => ($visited ? 0.62 : 1)};
 `;
 
 export const Host = styled.span`

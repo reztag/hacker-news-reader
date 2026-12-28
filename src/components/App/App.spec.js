@@ -240,4 +240,59 @@ describe('App', () => {
       expect.objectContaining({ signal: expect.any(AbortSignal) }),
     );
   });
+
+  it('switches Hacker News feeds when clicking a feed tab', async () => {
+    vi.spyOn(global, 'fetch').mockImplementation(url => {
+      if (url.endsWith('/topstories.json')) {
+        return Promise.resolve(createFetchResponse([1]));
+      }
+      if (url.endsWith('/newstories.json')) {
+        return Promise.resolve(createFetchResponse([99]));
+      }
+      const id = Number(url.match(/item\/(\d+)\.json/)?.[1]);
+      return Promise.resolve(createFetchResponse(buildStory(id)));
+    });
+
+    renderApp();
+    expect(await screen.findByText('Story 1')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('tab', { name: 'New' }));
+
+    expect(await screen.findByText('Story 99')).toBeInTheDocument();
+    expect(screen.queryByText('Story 1')).not.toBeInTheDocument();
+  });
+
+  it('filters loaded stories by title and supports keyboard shortcuts & About dialog', async () => {
+    vi.spyOn(global, 'fetch').mockImplementation(url => {
+      if (url.endsWith('/topstories.json')) {
+        return Promise.resolve(createFetchResponse([1, 2]));
+      }
+      const id = Number(url.match(/item\/(\d+)\.json/)?.[1]);
+      return Promise.resolve(
+        createFetchResponse({
+          ...buildStory(id),
+          title: id === 1 ? 'Rust compiler speedups' : 'PostgreSQL indexing tips',
+        }),
+      );
+    });
+
+    renderApp();
+    expect(await screen.findByText('Rust compiler speedups')).toBeInTheDocument();
+
+    const filterInput = screen.getByRole('searchbox', { name: 'Filter stories' });
+    fireEvent.keyDown(window, { key: '/' });
+    expect(filterInput).toHaveFocus();
+
+    fireEvent.change(filterInput, { target: { value: 'rust' } });
+    expect(screen.getByText('Rust compiler speedups')).toBeInTheDocument();
+    expect(screen.queryByText('PostgreSQL indexing tips')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Clear filter' }));
+    expect(screen.getByText('PostgreSQL indexing tips')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Open about dialog' }));
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Close about dialog' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
 });

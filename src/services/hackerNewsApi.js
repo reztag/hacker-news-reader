@@ -2,6 +2,23 @@ const JSON_QUERY = '.json';
 const BASE_URL = 'https://hacker-news.firebaseio.com/v0';
 const FETCH_TIMEOUT_MS = 10000;
 export const PAGE_LIMIT = 20;
+
+export const FEED_TYPES = {
+  top: 'top',
+  new: 'new',
+  best: 'best',
+  ask: 'ask',
+  show: 'show',
+};
+
+const FEED_ENDPOINTS = {
+  [FEED_TYPES.top]: 'topstories',
+  [FEED_TYPES.new]: 'newstories',
+  [FEED_TYPES.best]: 'beststories',
+  [FEED_TYPES.ask]: 'askstories',
+  [FEED_TYPES.show]: 'showstories',
+};
+
 const getPageSlice = (limit, page = 0) => ({ begin: page * limit, end: (page + 1) * limit });
 const getPageValues = ({ begin, end, items }) => items.slice(begin, end);
 
@@ -41,6 +58,10 @@ const normalizeStory = story => {
 };
 
 const hackerNewsApi = {
+  getStoryIdsByFeed: (feed = FEED_TYPES.top) => {
+    const endpoint = FEED_ENDPOINTS[feed] || FEED_ENDPOINTS[FEED_TYPES.top];
+    return getJson(`/${endpoint}${JSON_QUERY}`);
+  },
   getTopStoryIds: () => getJson(`/topstories${JSON_QUERY}`),
   getStory: id => getJson(`/item/${id}${JSON_QUERY}`),
 };

@@ -1,4 +1,5 @@
 export const createCachedStoryState = cache => ({
+  feed: cache.feed || 'top',
   storyIds: cache.storyIds,
   stories: cache.stories,
   page: cache.page,

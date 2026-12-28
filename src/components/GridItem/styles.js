@@ -54,6 +54,7 @@ export const Image = styled.img`
   object-fit: cover;
   background-color: #ff6600;
   filter: ${({ $muted }) => ($muted ? 'saturate(0.58) brightness(0.82)' : 'none')};
+  opacity: ${({ $visited }) => ($visited ? 0.8 : 1)};
 
   ${({ $wide, $fit }) => $wide && css`
     position: absolute;
@@ -87,6 +88,7 @@ export const Title = styled.h3`
   font-size: 16px;
   font-weight: 400;
   flex-grow: 1;
+  opacity: ${({ $visited }) => ($visited ? 0.65 : 1)};
 `;
 
 export const Footer = styled.div`

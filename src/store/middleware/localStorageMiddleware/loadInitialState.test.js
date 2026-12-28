@@ -42,6 +42,7 @@ describe('loadInitialState', () => {
 
     expect(loadInitialState()).toEqual({
       story: {
+        feed: 'top',
         storyIds: [1, 2],
         stories: [{ id: 1, title: 'Cached story' }],
         page: 1,
@@ -70,6 +71,7 @@ describe('loadInitialState', () => {
 
     expect(loadInitialState()).toEqual({
       story: {
+        feed: 'top',
         storyIds: [1],
         stories: [{ id: 1, title: 'Expired story' }],
         page: 1,

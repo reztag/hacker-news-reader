@@ -1,6 +1,7 @@
 import { actionTypes } from './actions';
 
 const getInitialState = () => ({
+  feed: 'top',
   storyIds: [],
   stories: [],
   page: 0,
@@ -27,14 +28,28 @@ const dedupeStories = stories => {
 
 const story = (state = getInitialState(), { type, payload }) => {
   switch (type) {
-    case `${actionTypes.FETCH_STORY_IDS}_REQUEST`:
+    case `${actionTypes.FETCH_STORY_IDS}_REQUEST`: {
+      const nextFeed = payload?.feed || state.feed || 'top';
+      const isFeedSwitch = nextFeed !== (state.feed || 'top');
+
       return {
         ...state,
+        feed: nextFeed,
+        ...(isFeedSwitch
+          ? {
+              storyIds: [],
+              stories: [],
+              page: 0,
+              lastFetchedAt: 0,
+              hasFreshCache: false,
+            }
+          : {}),
         isFetching: true,
         error: '',
         pageError: '',
         refreshError: '',
       };
+    }
     case `${actionTypes.FETCH_STORIES}_REQUEST`:
       return {
         ...state,
@@ -44,6 +59,7 @@ const story = (state = getInitialState(), { type, payload }) => {
     case `${actionTypes.FETCH_STORY_IDS}_SUCCESS`:
       return {
         ...state,
+        feed: payload.feed || state.feed || 'top',
         storyIds: payload.storyIds,
         stories: dedupeStories(payload.stories),
         page: 1,

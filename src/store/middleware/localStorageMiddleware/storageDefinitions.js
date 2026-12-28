@@ -9,6 +9,10 @@ export const LAYOUT_KEY = `${BASE_STORAGE_KEY}/layout`;
 export { FEED_CACHE_KEY };
 
 const saveStoryFeed = ({ nextState }) => {
+  if ((nextState.story.feed || 'top') !== 'top') {
+    return;
+  }
+
   saveFeedCache({
     storyIds: nextState.story.storyIds,
     stories: nextState.story.stories.slice(0, PAGE_LIMIT),
