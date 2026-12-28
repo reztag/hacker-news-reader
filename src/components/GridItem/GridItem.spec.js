@@ -1,5 +1,5 @@
 import React from 'react';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import GridItem from './index';
 import linkPreviewApi from 'services/linkPreviewApi';
 
@@ -64,5 +64,44 @@ describe('GridItem', () => {
       expect(image).toHaveAttribute('src', expect.stringContaining(X_THUMBNAIL));
     });
     expect(linkPreviewApi.getPreviewImage).not.toHaveBeenCalled();
+  });
+
+  it('defers preview fetching until the card intersects the viewport when IntersectionObserver exists', async () => {
+    const originalObserver = global.IntersectionObserver;
+    let triggerIntersect;
+    const disconnect = vi.fn();
+
+    global.IntersectionObserver = class {
+      constructor(callback) {
+        triggerIntersect = callback;
+      }
+      observe() {}
+      disconnect() {
+        disconnect();
+      }
+    };
+
+    try {
+      render(
+        React.createElement(GridItem, {
+          url: 'https://example.com/lazy-story',
+          title: 'Lazy story',
+          id: 999,
+        }),
+      );
+
+      expect(linkPreviewApi.getPreviewImage).not.toHaveBeenCalled();
+
+      act(() => {
+        triggerIntersect([{ isIntersecting: true }]);
+      });
+
+      await waitFor(() => {
+        expect(linkPreviewApi.getPreviewImage).toHaveBeenCalledWith('https://example.com/lazy-story');
+      });
+      expect(disconnect).toHaveBeenCalled();
+    } finally {
+      global.IntersectionObserver = originalObserver;
+    }
   });
 });

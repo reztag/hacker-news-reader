@@ -1,4 +1,4 @@
-import React, { useEffect, useState, memo } from 'react';
+import React, { useEffect, useRef, useState, memo } from 'react';
 import PropTypes from 'prop-types';
 import getSiteHostname from 'utils/getSiteHostname';
 import getArticleLink, { HN_ITEM } from 'utils/getArticleLink';
@@ -42,6 +42,10 @@ const GridItem = memo(({ url, title, id, kids = [], descendants, useEmojiIcon = 
   const openArticle = () => {
     window.open(link, '_blank', 'noopener,noreferrer');
   };
+  const itemRef = useRef(null);
+  const [shouldLoadPreview, setShouldLoadPreview] = useState(
+    () => typeof IntersectionObserver === 'undefined',
+  );
   const [imageSrc, setImageSrc] = useState(fallbackImageSrc);
   const [loadedImage, setLoadedImage] = useState(null);
   const imageFit = loadedImage?.src === imageSrc ? loadedImage.fit : 'contain';
@@ -58,10 +62,34 @@ const GridItem = memo(({ url, title, id, kids = [], descendants, useEmojiIcon = 
   };
 
   useEffect(() => {
+    if (isXLink || shouldLoadPreview || typeof IntersectionObserver === 'undefined') {
+      return undefined;
+    }
+
+    const element = itemRef.current;
+    if (!element) {
+      return undefined;
+    }
+
+    const observer = new IntersectionObserver(
+      entries => {
+        if (entries.some(entry => entry.isIntersecting)) {
+          setShouldLoadPreview(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '250px 0px' },
+    );
+
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [isXLink, shouldLoadPreview]);
+
+  useEffect(() => {
     let isMounted = true;
     setImageSrc(fallbackImageSrc);
 
-    if (isXLink) {
+    if (isXLink || !shouldLoadPreview) {
       return () => {
         isMounted = false;
       };
@@ -77,10 +105,10 @@ const GridItem = memo(({ url, title, id, kids = [], descendants, useEmojiIcon = 
     return () => {
       isMounted = false;
     };
-  }, [fallbackImageSrc, isXLink, link, widePreview]);
+  }, [fallbackImageSrc, isXLink, link, shouldLoadPreview, widePreview]);
 
   return (
-    <Item>
+    <Item ref={itemRef}>
       <ExternalLink
         role="link"
         tabIndex={0}

@@ -235,6 +235,9 @@ describe('App', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Cached feed from');
     expect(screen.getByRole('button', { name: 'Refresh stories' })).toBeInTheDocument();
     expect(await screen.findByText('Story 2')).toBeInTheDocument();
-    expect(global.fetch).toHaveBeenCalledWith('https://hacker-news.firebaseio.com/v0/topstories.json');
+    expect(global.fetch).toHaveBeenCalledWith(
+      'https://hacker-news.firebaseio.com/v0/topstories.json',
+      expect.objectContaining({ signal: expect.any(AbortSignal) }),
+    );
   });
 });

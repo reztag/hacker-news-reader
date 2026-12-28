@@ -1,17 +1,35 @@
 const JSON_QUERY = '.json';
 const BASE_URL = 'https://hacker-news.firebaseio.com/v0';
+const FETCH_TIMEOUT_MS = 10000;
 export const PAGE_LIMIT = 20;
 const getPageSlice = (limit, page = 0) => ({ begin: page * limit, end: (page + 1) * limit });
 const getPageValues = ({ begin, end, items }) => items.slice(begin, end);
 
 const getJson = async path => {
-  const response = await fetch(`${BASE_URL}${path}`);
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timeoutId = controller ? setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS) : null;
 
-  if (!response.ok) {
-    throw new Error(`Request failed with status ${response.status}`);
+  try {
+    const response = await fetch(
+      `${BASE_URL}${path}`,
+      controller ? { signal: controller.signal } : undefined,
+    );
+
+    if (!response.ok) {
+      throw new Error(`Request failed with status ${response.status}`);
+    }
+
+    return await response.json();
+  } catch (error) {
+    if (error?.name === 'AbortError') {
+      throw new Error('Request timed out. Please try again.');
+    }
+    throw error;
+  } finally {
+    if (timeoutId !== null) {
+      clearTimeout(timeoutId);
+    }
   }
-
-  return response.json();
 };
 
 const normalizeStory = story => {

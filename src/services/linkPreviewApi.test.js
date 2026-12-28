@@ -245,4 +245,30 @@ describe('linkPreviewApi', () => {
     await expect(linkPreviewApi.getPreviewImage('https://example.com/paper.pdf')).resolves.toBe('');
     expect(textSpy).not.toHaveBeenCalled();
   });
+
+  it('caps concurrent preview fetches to avoid saturating connections', async () => {
+    let active = 0;
+    let peakActive = 0;
+
+    vi.spyOn(global, 'fetch').mockImplementation(
+      () =>
+        new Promise(resolve => {
+          active += 1;
+          peakActive = Math.max(peakActive, active);
+          setTimeout(() => {
+            active -= 1;
+            resolve({
+              ok: true,
+              text: async () => '<meta property="og:image" content="https://example.com/p.png">',
+            });
+          }, 5);
+        }),
+    );
+
+    const urls = Array.from({ length: 14 }, (_, index) => `https://example.com/pool-${index}`);
+    const results = await Promise.all(urls.map(url => linkPreviewApi.getPreviewImage(url)));
+
+    expect(results.every(url => url === 'https://example.com/p.png')).toBe(true);
+    expect(peakActive).toBeLessThanOrEqual(6);
+  });
 });

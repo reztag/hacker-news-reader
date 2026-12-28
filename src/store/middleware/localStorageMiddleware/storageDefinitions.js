@@ -1,5 +1,6 @@
 import { actionTypes } from 'store/app/actions';
 import { actionTypes as storyActionTypes } from 'store/story/actions';
+import { PAGE_LIMIT } from 'services/hackerNewsApi';
 import { FEED_CACHE_KEY, saveFeedCache } from './feedCache';
 
 const BASE_STORAGE_KEY = '@@hackerNewsReader/storage';
@@ -10,8 +11,8 @@ export { FEED_CACHE_KEY };
 const saveStoryFeed = ({ nextState }) => {
   saveFeedCache({
     storyIds: nextState.story.storyIds,
-    stories: nextState.story.stories,
-    page: nextState.story.page,
+    stories: nextState.story.stories.slice(0, PAGE_LIMIT),
+    page: Math.min(nextState.story.page, 1),
     fetchedAt: nextState.story.lastFetchedAt,
   });
 };
@@ -24,7 +25,6 @@ const storageDefinitions = {
     ({ action, saveState }) => saveState({ state: action.payload.layout, storageKey: LAYOUT_KEY }),
   ],
   [`${storyActionTypes.FETCH_STORY_IDS}_SUCCESS`]: saveStoryFeed,
-  [`${storyActionTypes.FETCH_STORIES}_SUCCESS`]: saveStoryFeed,
 };
 
 export default storageDefinitions;

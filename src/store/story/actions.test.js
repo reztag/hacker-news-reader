@@ -45,7 +45,10 @@ describe('story actions', () => {
 
     await store.dispatch(actions.fetchStoryIds());
 
-    expect(global.fetch).toHaveBeenCalledWith('https://hacker-news.firebaseio.com/v0/topstories.json');
+    expect(global.fetch).toHaveBeenCalledWith(
+      'https://hacker-news.firebaseio.com/v0/topstories.json',
+      expect.objectContaining({ signal: expect.any(AbortSignal) }),
+    );
     expect(store.getState().story.stories).toEqual([buildStory(2)]);
     expect(store.getState().story.page).toBe(1);
   });

@@ -3,8 +3,11 @@ const PREVIEW_CACHE_TTL_MS = 60 * 60 * 1000;
 const PREVIEW_CACHE_LIMIT = 256;
 const PREVIEW_CACHE_URL_LENGTH_LIMIT = 2048;
 const PREVIEW_CACHE_FLUSH_DELAY_MS = 250;
+const MAX_CONCURRENT_PREVIEW_FETCHES = 6;
 const inFlightPreviewRequests = new Map();
 const pendingPreviewEntries = new Map();
+const previewFetchQueue = [];
+let activePreviewFetches = 0;
 let previewCache;
 let previewCacheFlushTimer;
 
@@ -298,9 +301,26 @@ const fetchPreviewHtml = (url, metadataOnly = false) => {
   });
 };
 
+const drainPreviewFetchQueue = () => {
+  while (activePreviewFetches < MAX_CONCURRENT_PREVIEW_FETCHES && previewFetchQueue.length > 0) {
+    const task = previewFetchQueue.shift();
+    activePreviewFetches += 1;
+    task().finally(() => {
+      activePreviewFetches -= 1;
+      drainPreviewFetchQueue();
+    });
+  }
+};
+
+const enqueuePreviewFetch = run =>
+  new Promise((resolve, reject) => {
+    previewFetchQueue.push(() => Promise.resolve().then(run).then(resolve, reject));
+    drainPreviewFetchQueue();
+  });
+
 const refreshPreviewImage = ({ url, cacheKey, metadataOnly }) => {
   if (!inFlightPreviewRequests.has(cacheKey)) {
-    const previewRequest = fetchPreviewHtml(url, metadataOnly)
+    const previewRequest = enqueuePreviewFetch(() => fetchPreviewHtml(url, metadataOnly))
       .then(html => parsePreviewImage({ html, url, metadataOnly }))
       .catch(() => '')
       .then(imageUrl => {
@@ -340,6 +360,8 @@ const getPreviewImage = async (url, metadataOnly = false) => {
 export const __resetPreviewCacheForTests = () => {
   inFlightPreviewRequests.clear();
   pendingPreviewEntries.clear();
+  previewFetchQueue.length = 0;
+  activePreviewFetches = 0;
   previewCache = undefined;
   clearTimeout(previewCacheFlushTimer);
   previewCacheFlushTimer = undefined;
