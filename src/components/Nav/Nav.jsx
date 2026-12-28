@@ -16,7 +16,14 @@ import {
   ControlLabel,
   StatusPill,
   StatusText,
-  RefreshButton,
+  ModalBackdrop,
+  ModalDialog,
+  ModalHeader,
+  ModalTitle,
+  ModalCloseButton,
+  ModalBody,
+  ModalList,
+  ModalLink,
 } from './styles';
 
 const GridIcon = () => (
@@ -90,21 +97,57 @@ const Nav = ({
   setTheme,
   lastFetchedAt = 0,
   showStaleStatus = false,
+  isOffline = false,
   onRefresh,
   isRefreshing = false,
 }) => {
   const elapsed = formatElapsedTime(lastFetchedAt);
   const [isSpinning, setIsSpinning] = React.useState(false);
+  const [isAboutOpen, setIsAboutOpen] = React.useState(false);
+  const spinTimerRef = React.useRef(null);
+
+  React.useEffect(
+    () => () => {
+      if (spinTimerRef.current) {
+        window.clearTimeout(spinTimerRef.current);
+      }
+    },
+    [],
+  );
+
+  React.useEffect(() => {
+    if (!isAboutOpen) {
+      return undefined;
+    }
+
+    const handleKeyDown = event => {
+      if (event.key === 'Escape') {
+        setIsAboutOpen(false);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isAboutOpen]);
 
   const handleRefresh = React.useCallback(() => {
+    if (isRefreshing) {
+      return;
+    }
     if (!isSpinning) {
       setIsSpinning(true);
-      setTimeout(() => setIsSpinning(false), 1000);
+      spinTimerRef.current = window.setTimeout(() => {
+        setIsSpinning(false);
+        spinTimerRef.current = null;
+      }, 1000);
     }
     onRefresh();
-  }, [isSpinning, onRefresh]);
+  }, [isRefreshing, isSpinning, onRefresh]);
 
   const spinningClass = isSpinning || isRefreshing ? 'spinning' : '';
+  const statusText = isOffline
+    ? `Offline. Cached feed from ${elapsed} ago`
+    : `Cached feed from ${elapsed} ago`;
 
   return (
     <div>
@@ -117,12 +160,17 @@ const Nav = ({
             {showStaleStatus ? (
               <StatusPill role="status" aria-live="polite">
                 <span aria-hidden="true" style={{ fontSize: '15px', display: 'flex', alignItems: 'center' }}>{'\u26A0\uFE0F'}</span>
-                  <StatusText>{`Offline. Cached feed from ${elapsed} ago`}</StatusText>
+                <StatusText>{statusText}</StatusText>
               </StatusPill>
             ) : null}
           </CenterSection>
           <RightSection>
-          <ControlButton type="button" aria-label="Refresh stories" onClick={handleRefresh}>
+          <ControlButton
+            type="button"
+            aria-label="Refresh stories"
+            onClick={handleRefresh}
+            disabled={isRefreshing}
+          >
             <ControlIcon>
               <RefreshIcon className={spinningClass} />
             </ControlIcon>
@@ -140,7 +188,7 @@ const Nav = ({
             </ControlIcon>
             <ControlLabel>{theme === themes.light ? 'Light' : 'Dark'}</ControlLabel>
           </ControlButton>
-          <ControlButton type="button" aria-label="Open about dialog">
+          <ControlButton type="button" aria-label="Open about dialog" onClick={() => setIsAboutOpen(true)}>
             <ControlIcon>
               <InfoIcon />
             </ControlIcon>
@@ -150,6 +198,44 @@ const Nav = ({
         </Content>
       </Header>
       <Spacer />
+      {isAboutOpen ? (
+        <ModalBackdrop onClick={() => setIsAboutOpen(false)}>
+          <ModalDialog
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="about-dialog-title"
+            onClick={event => event.stopPropagation()}
+          >
+            <ModalHeader>
+              <ModalTitle id="about-dialog-title">Hacker News Reader</ModalTitle>
+              <ModalCloseButton
+                type="button"
+                aria-label="Close about dialog"
+                onClick={() => setIsAboutOpen(false)}
+              >
+                &times;
+              </ModalCloseButton>
+            </ModalHeader>
+            <ModalBody>
+              <p>A Chromium Manifest V3 new-tab reader for Hacker News with cached feeds and link previews.</p>
+              <ModalList>
+                <li>Feed &amp; preview cache TTL: 1 hour (auto-revalidates when stale)</li>
+                <li>Shortcuts: <code>/</code> filter, <code>r</code> refresh, <code>g</code> toggle layout, <code>t</code> toggle theme</li>
+              </ModalList>
+              <p>
+                Source:{' '}
+                <ModalLink
+                  href="https://github.com/reztag/hacker-news-reader"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  github.com/reztag/hacker-news-reader
+                </ModalLink>
+              </p>
+            </ModalBody>
+          </ModalDialog>
+        </ModalBackdrop>
+      ) : null}
     </div>
   );
 };
@@ -161,6 +247,7 @@ Nav.propTypes = {
   setTheme: PropTypes.func.isRequired,
   lastFetchedAt: PropTypes.number,
   showStaleStatus: PropTypes.bool,
+  isOffline: PropTypes.bool,
   onRefresh: PropTypes.func.isRequired,
   isRefreshing: PropTypes.bool,
 };

@@ -2,6 +2,7 @@ import { THEME_KEY, LAYOUT_KEY } from './storageDefinitions';
 import loadState from './loadState';
 import { loadFeedCache } from './feedCache';
 import { createCachedStoryState } from 'store/story/cacheState';
+import { layouts, themes } from 'store/app/utils';
 
 const loadInitialState = () => {
   const initialState = {};
@@ -10,9 +11,10 @@ const loadInitialState = () => {
   const feedCache = loadFeedCache();
 
   if (layout || theme) {
-    initialState.app = {};
-    initialState.app.layout = layout;
-    initialState.app.theme = theme;
+    initialState.app = {
+      layout: layout || layouts.list,
+      theme: theme || themes.dark,
+    };
   }
 
   if (feedCache) {

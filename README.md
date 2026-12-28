@@ -12,7 +12,7 @@ Hacker News reader for displaying in new tab bar of Chromium browsers.
 - Link preview support
 - Comment box icon which polls the discussion count
 - Responsive layout and cleaner codebase
-- Uses fallback images for Twitter and Reddit (as they block bots)
+- Uses local fallback images for X/Twitter (as they block preview scrapers) and missing thumbnails
 
 
 ## Tech Stack

@@ -12,19 +12,31 @@ const ConnectedNav = () => {
   const lastFetchedAt = useSelector(state => state.story.lastFetchedAt);
   const hasStories = useSelector(state => state.story.stories.length > 0);
   const isRefreshing = useSelector(state => state.story.isFetching);
+  const refreshError = useSelector(state => state.story.refreshError);
   const [clock, setClock] = useState(Date.now());
+  const [isOnline, setIsOnline] = useState(() => (typeof navigator !== 'undefined' ? navigator.onLine : true));
 
   useEffect(() => {
     const timerId = window.setInterval(() => {
       setClock(Date.now());
     }, 60 * 1000);
 
+    const handleOnline = () => setIsOnline(true);
+    const handleOffline = () => setIsOnline(false);
+
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+
     return () => {
       window.clearInterval(timerId);
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
     };
   }, []);
 
-  const showStaleStatus = hasStories && lastFetchedAt > 0 && clock - lastFetchedAt >= FEED_CACHE_TTL_MS;
+  const isOffline = !isOnline || Boolean(refreshError);
+  const showStaleStatus =
+    hasStories && lastFetchedAt > 0 && (isOffline || clock - lastFetchedAt >= FEED_CACHE_TTL_MS);
 
   return (
     <Nav
@@ -32,6 +44,7 @@ const ConnectedNav = () => {
       theme={theme}
       lastFetchedAt={lastFetchedAt}
       showStaleStatus={showStaleStatus}
+      isOffline={isOffline}
       isRefreshing={isRefreshing}
       onRefresh={() => dispatch(storyActions.fetchStoryIds({ force: true }))}
       setTheme={nextTheme => dispatch(actions.setTheme({ theme: nextTheme }))}

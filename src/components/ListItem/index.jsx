@@ -6,10 +6,11 @@ import formatElapsedTime from 'utils/formatElapsedTime';
 
 import { Item, Title, Host, ExternalLink, Description, CommentLink } from './styles';
 
-const ListItem = memo(({ by, kids = [], score, url, title, id, type, time }) => {
+const ListItem = memo(({ by, kids = [], descendants, score, url, title, id, type, time }) => {
   const site = getSiteHostname(url) || 'news.ycombinator.com';
   const link = getArticleLink({ url, id });
   const commentUrl = `${HN_ITEM}${id}`;
+  const commentCount = typeof descendants === 'number' ? descendants : kids.length;
 
   return (
     <Item>
@@ -25,7 +26,7 @@ const ListItem = memo(({ by, kids = [], score, url, title, id, type, time }) => 
         </CommentLink>{' '}
         <time dateTime={new Date(time * 1000).toISOString()}>{formatElapsedTime(time * 1000)} ago</time>{' | '}
         <CommentLink href={commentUrl} rel="nofollow noreferrer noopener" target="_blank">
-          {kids.length} Comments
+          {commentCount} {commentCount === 1 ? 'Comment' : 'Comments'}
         </CommentLink>
       </Description>
     </Item>
@@ -37,6 +38,7 @@ ListItem.displayName = 'ListItem';
 ListItem.propTypes = {
   by: PropTypes.string.isRequired,
   kids: PropTypes.array,
+  descendants: PropTypes.number,
   score: PropTypes.number.isRequired,
   url: PropTypes.string,
   title: PropTypes.string.isRequired,

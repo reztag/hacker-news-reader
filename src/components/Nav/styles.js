@@ -110,10 +110,15 @@ export const ControlButton = styled.button`
     border-color 120ms ease,
     transform 120ms ease;
 
-  &:hover {
+  &:hover:not(:disabled) {
     background: ${({ theme }) => theme.backgroundSecondary};
     border-color: ${({ theme }) => theme.textSecondary};
     transform: translateY(-1px);
+  }
+
+  &:disabled {
+    cursor: wait;
+    opacity: 0.7;
   }
 
   ${tablet} {
@@ -169,44 +174,89 @@ export const StatusText = styled.span`
   font-size: 15px;
 `;
 
-export const RefreshButton = styled.button`
-  display: inline-flex;
+export const ModalBackdrop = styled.div`
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  background: rgba(0, 0, 0, 0.55);
+  display: flex;
   align-items: center;
   justify-content: center;
-  width: 42px;
-  height: 42px;
-  border-radius: 50%;
+  padding: 20px;
+`;
+
+export const ModalDialog = styled.div`
+  width: 100%;
+  max-width: 460px;
+  border-radius: 12px;
   border: 1px solid ${({ theme }) => theme.border};
-  background: ${({ theme }) => theme.background};
+  background: ${({ theme }) => theme.backgroundSecondary};
   color: ${({ theme }) => theme.text};
-  flex-shrink: 0;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+  overflow: hidden;
+`;
+
+export const ModalHeader = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  border-bottom: 1px solid ${({ theme }) => theme.border};
+`;
+
+export const ModalTitle = styled.h2`
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+`;
+
+export const ModalCloseButton = styled.button`
+  background: none;
+  border: 0;
+  color: ${({ theme }) => theme.textSecondary};
+  font-size: 24px;
+  line-height: 1;
   cursor: pointer;
-  transition:
-    background-color 120ms ease,
-    border-color 120ms ease,
-    transform 120ms ease;
+  padding: 4px 8px;
 
-  &:hover:not(:disabled) {
-    background: ${({ theme }) => theme.backgroundSecondary};
-    border-color: ${({ theme }) => theme.textSecondary};
-    transform: translateY(-1px);
+  &:hover {
+    color: ${({ theme }) => theme.text};
+  }
+`;
+
+export const ModalBody = styled.div`
+  padding: 16px 20px 20px;
+  font-size: 14px;
+  line-height: 1.55;
+
+  p {
+    margin: 0 0 12px;
   }
 
-  &:disabled {
-    cursor: wait;
-    opacity: 0.7;
-
-    svg {
-      animation: ${spin} 1s linear infinite;
-    }
+  p:last-child {
+    margin-bottom: 0;
   }
 
-  svg {
-    width: 20px;
-    height: 20px;
+  code {
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: ${({ theme }) => theme.background};
+    border: 1px solid ${({ theme }) => theme.border};
+    font-size: 12px;
   }
+`;
 
-  svg.spinning {
-    animation: ${spin} 1s linear infinite;
+export const ModalList = styled.ul`
+  margin: 0 0 14px;
+  padding-left: 18px;
+  list-style: disc;
+
+  li {
+    margin-bottom: 6px;
   }
+`;
+
+export const ModalLink = styled.a`
+  color: ${({ theme }) => theme.text};
+  text-decoration: underline;
 `;
